@@ -1,5 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./App.css";
+import photo from "./photo/img.png";
+import WebFont from "webfontloader";
+import { fonts } from "./fontsList";
 
 function randomColor() {
   return (
@@ -28,15 +31,21 @@ function App() {
   const [fontFamily, setFontFamily] = useState("system");
   const [bgMode, setBgMode] = useState("dark");
 
+  // Keep track of loaded fonts to avoid reloading
+  const [loadedFonts, setLoadedFonts] = useState({});
+
   // Derived values
   const gradient = `linear-gradient(${angle}deg, ${color1}, ${color2})`;
 
+  // build CSS font-family string for inline style
   let fontFamilyCSS =
     'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   if (fontFamily === "serif") {
     fontFamilyCSS = "serif";
   } else if (fontFamily !== "system") {
-    fontFamilyCSS = fontFamily;
+    // Try to find css value from fonts list
+    const f = fonts.find((x) => x.name === fontFamily);
+    fontFamilyCSS = f ? f.css : fontFamily;
   }
 
   let textShadowCSS = "none";
@@ -79,6 +88,41 @@ function App() {
     .filter(Boolean)
     .join("\n");
 
+  // Load default fonts we want preloaded (optional)
+  useEffect(() => {
+    // preload a few common fonts to make UI snappier
+    WebFont.load({
+      google: {
+        families: ["Poppins:300,400,600,800", "Roboto:300,400,700"],
+      },
+    });
+    setLoadedFonts((s) => ({ ...s, Poppins: true, Roboto: true }));
+  }, []);
+
+  const handleFontChange = (e) => {
+    const chosen = e.target.value;
+    setFontFamily(chosen);
+
+    if (chosen === "system" || chosen === "serif") return;
+
+    // if font not loaded yet, load via WebFont
+    if (!loadedFonts[chosen]) {
+      const f = fonts.find((x) => x.name === chosen);
+      const familyStr = f
+        ? `${f.name}:${f.weights || "400,700"}`
+        : `${chosen}:400,700`;
+
+      WebFont.load({
+        google: {
+          families: [familyStr],
+        },
+        active: function () {
+          setLoadedFonts((s) => ({ ...s, [chosen]: true }));
+        },
+      });
+    }
+  };
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(cssString);
@@ -107,16 +151,8 @@ function App() {
     setShadowBlur(12 + Math.floor(Math.random() * 16));
     setShadowColor(c1);
 
-    const fontOptions = [
-      "system",
-      "serif",
-      "'Poppins', sans-serif",
-      "'Georgia', serif",
-      "'Courier New', monospace",
-    ];
-    setFontFamily(
-      fontOptions[Math.floor(Math.random() * fontOptions.length)]
-    );
+    const fontOptions = fonts.map((f) => f.name);
+    setFontFamily(fontOptions[Math.floor(Math.random() * fontOptions.length)]);
   };
 
   return (
@@ -212,9 +248,7 @@ function App() {
                     min="0"
                     max="10"
                     value={strokeWidth}
-                    onChange={(e) =>
-                      setStrokeWidth(Number(e.target.value))
-                    }
+                    onChange={(e) => setStrokeWidth(Number(e.target.value))}
                   />
                   <div className="d-flex justify-content-between align-items-center mt-1">
                     <span className="form-text small text-muted">
@@ -232,9 +266,7 @@ function App() {
 
                 {/* Shadow (sliders) */}
                 <div className="mb-2">
-                  <label className="form-label small mb-1">
-                    Shadow (glow)
-                  </label>
+                  <label className="form-label small mb-1">Shadow (glow)</label>
 
                   <label className="form-label small mb-0">
                     X offset: <strong>{shadowX}px</strong>
@@ -269,9 +301,7 @@ function App() {
                     min="0"
                     max="50"
                     value={shadowBlur}
-                    onChange={(e) =>
-                      setShadowBlur(Number(e.target.value))
-                    }
+                    onChange={(e) => setShadowBlur(Number(e.target.value))}
                   />
 
                   <div className="d-flex justify-content-between align-items-center mt-1">
@@ -288,7 +318,7 @@ function App() {
                   </div>
                 </div>
 
-                {/* Font family */}
+                {/* Font family (dynamic list) */}
                 <div className="mb-2">
                   <label
                     htmlFor="fontFamily"
@@ -300,17 +330,15 @@ function App() {
                     id="fontFamily"
                     className="form-select form-select-sm"
                     value={fontFamily}
-                    onChange={(e) => setFontFamily(e.target.value)}
+                    onChange={handleFontChange}
                   >
                     <option value="system">System default</option>
                     <option value="serif">Serif</option>
-                    <option value="'Poppins', sans-serif">
-                      Poppins (fallback)
-                    </option>
-                    <option value="'Georgia', serif">Georgia</option>
-                    <option value="'Courier New', monospace">
-                      Courier New
-                    </option>
+                    {fonts.map((f) => (
+                      <option key={f.name} value={f.name}>
+                        {f.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -398,6 +426,52 @@ function App() {
           </div>
         </div>
       </div>
+      <footer className="bg-dark text-light mt-auto py-5">
+        <div className="container">
+          <div className="row align-items-center mb-4" id="about">
+            <div className="col-md-3 text-center mb-3 mb-md-0">
+              <div
+                className="rounded-circle overflow-hidden mx-auto"
+                style={{ width: "150px", height: "150px", backgroundColor: "#555" }}
+              >
+                <img
+                  src={photo}
+                  alt="Pavithran M"
+                  className="img-fluid h-200 w-100 object-fit-cover"
+                />
+              </div>
+            </div>
+            <div className="col-md-9">
+              <h4 className="fw-bold">About Me</h4>
+              <p className="mb-0">
+                Pavithran M, a pre-final year student from CEG, Anna University. A budding engineer who is willing to do creative projects and combine technology with imagination to build meaningful tools that simplify life.
+              </p>
+            </div>
+          </div>
+
+          <div className="row">
+            <div className="col-md-4 mb-3" id="features">
+              <h5>Features</h5>
+              <ul className="list-unstyled">
+                <li>✔ Live gradient text preview </li>
+                <li>✔ Stroke & glow sliders with instant output </li>
+                <li>✔ Background preview modes (Dark / Light / Gradient)  </li>
+                <li>✔ Custom fonts & full styling controls</li>
+                <li>✔ Random style generator </li>
+              </ul>
+            </div>
+            <div className="col-md-4 mb-3" id="contact">
+              <h5>Contact</h5>
+              <ul className="list-unstyled">
+                <li>Email: pavicontact14@gmail.com</li>
+              </ul>
+            </div>
+          </div>
+
+          <hr className="border-light" />
+          <p className="text-center mb-0 small">© 2025 TextCss. Built with ❤️ using React & Bootstrap by Pavithran M.</p>
+        </div>
+      </footer>
     </div>
   );
 }
